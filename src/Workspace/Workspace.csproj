@@ -9,6 +9,7 @@
     <LangVersion>latest</LangVersion>
     <RootNamespace>Workspace</RootNamespace>
     <AssemblyName>KingWorkspace</AssemblyName>
+    <Version>0.1.0</Version>
     <Product>King Workspace</Product>
     <AssemblyTitle>King Workspace</AssemblyTitle>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
