@@ -1,0 +1,10 @@
+bin/
+obj/
+.vs/
+*.user
+TestResults/
+
+# local notes and scratch files (not published)
+.tmp-vaultfix/
+CONTEXT_king-workspace.md
+publish/

@@ -1,0 +1,326 @@
+<Window x:Class="Workspace.Views.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:Workspace.ViewModels"
+        Title="King Workspace · Settings" Width="760" Height="760" MinWidth="560" MinHeight="420"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource WindowFallbackBrush}" Foreground="{DynamicResource TextBrush}"
+        FontFamily="{StaticResource UiFont}" FontSize="13">
+    <!-- Opened from the header's Settings button. Every change applies and saves at once; there is no OK button. -->
+    <Window.Resources>
+        <Style x:Key="Section" TargetType="StackPanel">
+            <Setter Property="Visibility" Value="Collapsed" />
+        </Style>
+
+        <!-- A color box: swatch (click for quick picks), hex text, clear. Empty = follow the theme. -->
+        <DataTemplate x:Key="ColorFieldTemplate" DataType="{x:Type vm:ColorField}">
+            <Grid Margin="0,0,0,6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="130" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="150" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Label}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                <ToggleButton x:Name="Pick" Grid.Column="1" Width="26" Height="26" Margin="0,0,8,0" Cursor="Hand"
+                              IsChecked="{Binding IsPickerOpen}"
+                              ToolTip="Quick picks" AutomationProperties.Name="{Binding Label, StringFormat={}{0} quick picks}">
+                    <ToggleButton.Template>
+                        <ControlTemplate TargetType="ToggleButton">
+                            <Border Background="{Binding Swatch}" CornerRadius="5" BorderThickness="1"
+                                    BorderBrush="{DynamicResource ThumbBrush}" />
+                        </ControlTemplate>
+                    </ToggleButton.Template>
+                </ToggleButton>
+                <Popup Grid.Column="1" PlacementTarget="{Binding ElementName=Pick}" Placement="Bottom" StaysOpen="False"
+                       AllowsTransparency="True" IsOpen="{Binding IsPickerOpen}">
+                    <Border Background="{DynamicResource MenuBrush}" BorderBrush="{DynamicResource ThumbBrush}"
+                            BorderThickness="1" CornerRadius="8" Padding="8" Width="290" Margin="0,4,0,0">
+                        <ItemsControl ItemsSource="{x:Static vm:SettingsViewModel.Presets}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Width="22" Height="22" Margin="2" Cursor="Hand" ToolTip="{Binding}"
+                                            AutomationProperties.Name="{Binding}"
+                                            Command="{Binding DataContext.PickCommand, ElementName=Pick}"
+                                            CommandParameter="{Binding}">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border Background="{Binding}" CornerRadius="4" BorderThickness="1"
+                                                        BorderBrush="{DynamicResource LineBrush}" />
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
+                </Popup>
+                <TextBox x:Name="Hex" Grid.Column="2" Padding="6,3" FontFamily="{StaticResource MonoFont}" FontSize="12"
+                         Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" Tag="{Binding Placeholder}"
+                         AutomationProperties.Name="{Binding Label}" />
+                <Button Grid.Column="3" Style="{StaticResource GhostButton}" Content="✕" Margin="6,0,0,0"
+                        Command="{Binding ClearCommand}" ToolTip="Back to the theme's color"
+                        AutomationProperties.Name="{Binding Label, StringFormat=Reset {0}}" />
+            </Grid>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsInvalid}" Value="True">
+                    <Setter TargetName="Hex" Property="BorderBrush" Value="{DynamicResource DangerBrush}" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </Window.Resources>
+
+    <DockPanel Margin="18,14,8,14">
+        <ListBox DockPanel.Dock="Top" Style="{StaticResource ChipList}" Margin="0,0,0,10"
+                 ItemsSource="{x:Static vm:SettingsViewModel.Sections}" SelectedItem="{Binding Section}"
+                 AutomationProperties.Name="Settings section" />
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,10,0">
+            <Grid>
+                <!-- Folders -->
+                <StackPanel>
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel" BasedOn="{StaticResource Section}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Section}" Value="Folders">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+
+                    <TextBlock Text="DEFAULT WORKING FOLDER" Style="{StaticResource PanelTitle}" Margin="0,0,0,6" />
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Browse…" Margin="8,0,0,0"
+                                Command="{Binding BrowseDefaultCommand}" />
+                        <TextBox Text="{Binding DefaultWorkingDirectory, UpdateSourceTrigger=LostFocus}"
+                                 Tag="e.g. C:\dev\my-project" AutomationProperties.Name="Default working folder" />
+                    </DockPanel>
+                    <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0" Text="{Binding EffectiveDefault}" />
+                    <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0"
+                               Text="Where Folder… starts, and where cmd and other console tabs open when their own folder is missing." />
+
+                    <TextBlock Text="QUICK-LAUNCH PROJECTS (CLAUDE CODE)" Style="{StaticResource PanelTitle}" Margin="0,18,0,6" />
+                    <ItemsControl ItemsSource="{Binding Projects}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:ProjectRow}">
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="140" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox Text="{Binding Name, UpdateSourceTrigger=LostFocus}" Tag="Name" Margin="0,0,6,0"
+                                             AutomationProperties.Name="Project name" />
+                                    <TextBox x:Name="PathBox" Grid.Column="1" Text="{Binding Path, UpdateSourceTrigger=LostFocus}"
+                                             Tag="Folder" AutomationProperties.Name="Project folder" />
+                                    <Button Grid.Column="2" Style="{StaticResource GhostButton}" Content="Browse…" Margin="6,0,0,0"
+                                            Command="{Binding BrowseCommand}" />
+                                    <Button Grid.Column="3" Style="{StaticResource GhostButton}" Content="✕" Margin="2,0,0,0"
+                                            Command="{Binding RemoveCommand}" ToolTip="Remove"
+                                            AutomationProperties.Name="Remove project" />
+                                </Grid>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding Exists}" Value="False">
+                                        <Setter TargetName="PathBox" Property="BorderBrush" Value="{DynamicResource DangerBrush}" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button Style="{StaticResource GhostButton}" Content="+ Add project" HorizontalAlignment="Left"
+                            Command="{Binding AddProjectCommand}" />
+
+                    <TextBlock Text="MOVE SAVED PATHS TO ANOTHER FOLDER OR DRIVE" Style="{StaticResource PanelTitle}" Margin="0,18,0,6" />
+                    <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8"
+                               Text="Rewrites every saved path under the old folder: default folder, quick-launch projects, open panels (incl. Claude Code tabs) and bar/dock buttons. The vault path is not touched." />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Text="{Binding RelocateFrom, UpdateSourceTrigger=PropertyChanged}" Tag="From, e.g. D:\dev"
+                                 AutomationProperties.Name="Move from" />
+                        <TextBlock Grid.Column="1" Text="→" Margin="8,0" VerticalAlignment="Center" />
+                        <TextBox Grid.Column="2" Text="{Binding RelocateTo, UpdateSourceTrigger=PropertyChanged}" Tag="To, e.g. F:\Dev"
+                                 AutomationProperties.Name="Move to" />
+                        <Button Grid.Column="3" Style="{StaticResource GhostButton}" Content="Move" Margin="8,0,0,0" Padding="12,3"
+                                Command="{Binding ApplyRelocationCommand}" />
+                    </Grid>
+                    <TextBlock Style="{StaticResource Muted}" Margin="0,8,0,4" Text="{Binding RelocationSummary}" />
+                    <ItemsControl ItemsSource="{Binding RelocationPreview}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="0,0,0,6">
+                                    <TextBlock Text="{Binding Where}" FontSize="12" />
+                                    <TextBlock Style="{StaticResource Muted}" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                                               TextTrimming="CharacterEllipsis" Text="{Binding From, StringFormat={}  {0}}" />
+                                    <TextBlock Foreground="{DynamicResource DoneBrush}" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                                               TextTrimming="CharacterEllipsis" Text="{Binding To, StringFormat=→ {0}}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <!-- Background -->
+                <StackPanel>
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel" BasedOn="{StaticResource Section}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Section}" Value="Background">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+
+                    <TextBlock Text="BACKDROP" Style="{StaticResource PanelTitle}" Margin="0,0,0,6" />
+                    <ListBox Style="{StaticResource ChipList}" ItemsSource="{x:Static vm:SettingsViewModel.BackdropChoices}"
+                             SelectedItem="{Binding Backdrop}" AutomationProperties.Name="Backdrop" />
+                    <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap"
+                               Text="Mica and Acrylic show your desktop through the window. None paints the solid background color below." />
+
+                    <TextBlock Text="BACKGROUND COLOR" Style="{StaticResource PanelTitle}" Margin="0,16,0,6" />
+                    <ContentControl Content="{Binding WindowBackground}" ContentTemplate="{StaticResource ColorFieldTemplate}"
+                                    Focusable="False" />
+                    <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap"
+                               Text="Seen with backdrop None, and in the gaps between panels. Empty = the theme's." />
+
+                    <TextBlock Text="HIGHLIGHT" Style="{StaticResource PanelTitle}" Margin="0,16,0,6" />
+                    <ContentControl Content="{Binding Highlight}" ContentTemplate="{StaticResource ColorFieldTemplate}"
+                                    Focusable="False" />
+                    <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap"
+                               Text="Active tabs, selected rows and hovered menu items, everywhere. Each component can override it under Components. Empty = the theme's." />
+
+                    <TextBlock Text="FOCUS BAR" Style="{StaticResource PanelTitle}" Margin="0,16,0,6" />
+                    <ContentControl Content="{Binding FocusColor}" ContentTemplate="{StaticResource ColorFieldTemplate}"
+                                    Focusable="False" />
+                    <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap"
+                               Text="The bars beside focus items in Priorities and the Summary toggle in Discussions. Empty = the theme's." />
+
+                    <DockPanel Margin="0,16,0,0">
+                        <TextBlock Text="PANEL OPACITY" Style="{StaticResource PanelTitle}" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button Style="{StaticResource GhostButton}" Content="−" Command="{Binding OpacityDownCommand}"
+                                    AutomationProperties.Name="Less opaque" Padding="10,2" />
+                            <TextBlock Text="{Binding PanelOpacityText}" VerticalAlignment="Center" Margin="10,0"
+                                       FontFamily="{StaticResource MonoFont}" MinWidth="42" TextAlignment="Center" />
+                            <Button Style="{StaticResource GhostButton}" Content="+" Command="{Binding OpacityUpCommand}"
+                                    AutomationProperties.Name="More opaque" Padding="10,2" />
+                        </StackPanel>
+                    </DockPanel>
+                    <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0"
+                               Text="How much the backdrop shows through panels (50–100 %). The theme itself is picked from ◐ Theme." />
+                </StackPanel>
+
+                <!-- Terminal -->
+                <StackPanel>
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel" BasedOn="{StaticResource Section}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Section}" Value="Terminal">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+
+                    <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="6" Padding="10,8" Margin="0,0,0,14">
+                        <TextBlock TextWrapping="Wrap" FontSize="12">
+                            <Run Text="Claude Code paints most of its text in its own fixed colors, so these only show fully once it uses the terminal's palette: in a Claude Code tab run" />
+                            <Run Text="/config" FontFamily="{StaticResource MonoFont}" Foreground="{DynamicResource AccentBrush}" />
+                            <Run Text="→ Theme → Dark mode (ANSI colors only). cmd, git and other tools use them right away." />
+                        </TextBlock>
+                    </Border>
+
+                    <TextBlock Text="CURSOR" Style="{StaticResource PanelTitle}" Margin="0,0,0,6" />
+                    <ListBox Style="{StaticResource ChipList}" ItemsSource="{Binding CursorChoices}" SelectedItem="{Binding Cursor}"
+                             AutomationProperties.Name="Terminal cursor" />
+
+                    <DockPanel Margin="0,12,0,0">
+                        <TextBlock Text="CORNER RADIUS" Style="{StaticResource PanelTitle}" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button Style="{StaticResource GhostButton}" Content="−" Command="{Binding CornerDownCommand}"
+                                    AutomationProperties.Name="Smaller corners" Padding="10,2" />
+                            <TextBlock Text="{Binding CornerRadiusText}" VerticalAlignment="Center" Margin="10,0"
+                                       FontFamily="{StaticResource MonoFont}" MinWidth="42" TextAlignment="Center" />
+                            <Button Style="{StaticResource GhostButton}" Content="+" Command="{Binding CornerUpCommand}"
+                                    AutomationProperties.Name="Larger corners" Padding="10,2" />
+                        </StackPanel>
+                    </DockPanel>
+                    <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0"
+                               Text="Rounded corners of terminal tabs (0–30 px)." />
+
+                    <DockPanel Margin="0,12,0,0">
+                        <TextBlock Text="PADDING" Style="{StaticResource PanelTitle}" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button Style="{StaticResource GhostButton}" Content="−" Command="{Binding PaddingDownCommand}"
+                                    AutomationProperties.Name="Less padding" Padding="10,2" />
+                            <TextBlock Text="{Binding PaddingText}" VerticalAlignment="Center" Margin="10,0"
+                                       FontFamily="{StaticResource MonoFont}" MinWidth="42" TextAlignment="Center" />
+                            <Button Style="{StaticResource GhostButton}" Content="+" Command="{Binding PaddingUpCommand}"
+                                    AutomationProperties.Name="More padding" Padding="10,2" />
+                        </StackPanel>
+                    </DockPanel>
+                    <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0"
+                               Text="Space between the terminal's edge and its text (0–30 px)." />
+
+                    <DockPanel Margin="0,12,0,6">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Reset all to theme"
+                                Command="{Binding ResetTerminalCommand}" />
+                        <TextBlock Text="BASE COLORS" Style="{StaticResource PanelTitle}" />
+                    </DockPanel>
+                    <ItemsControl ItemsSource="{Binding TerminalFields}" ItemTemplate="{StaticResource ColorFieldTemplate}" />
+
+                    <TextBlock Text="PALETTE (KEYWORDS, PATHS, DIFFS, PROMPTS…)" Style="{StaticResource PanelTitle}" Margin="0,12,0,6" />
+                    <ItemsControl ItemsSource="{Binding AnsiFields}" ItemTemplate="{StaticResource ColorFieldTemplate}" />
+                    <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0"
+                               Text="Starts from the theme picked under ◐ Theme → Terminal colors; only the boxes you fill change. Running tabs update at once." />
+                </StackPanel>
+
+                <!-- Components -->
+                <StackPanel>
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel" BasedOn="{StaticResource Section}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Section}" Value="Components">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+
+                    <DockPanel Margin="0,0,0,6">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Reset all"
+                                Command="{Binding ResetAllComponentsCommand}" />
+                        <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" VerticalAlignment="Center"
+                                   Text="Give a panel its own colors on top of the theme. Empty boxes follow the theme." />
+                    </DockPanel>
+                    <ItemsControl ItemsSource="{Binding Components}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:ComponentColorGroup}">
+                                <StackPanel Margin="0,10,0,4">
+                                    <DockPanel Margin="0,0,0,6">
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Reset"
+                                                Command="{Binding ResetCommand}" />
+                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                    <ItemsControl ItemsSource="{Binding Fields}" ItemTemplate="{StaticResource ColorFieldTemplate}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

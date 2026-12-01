@@ -1,0 +1,18 @@
+<UserControl x:Class="Workspace.Views.ExplorerTabView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                <Button Style="{StaticResource GhostButton}" Content="←" FontSize="14" ToolTip="Back" Click="Back_Click" />
+                <Button Style="{StaticResource GhostButton}" Content="→" FontSize="14" ToolTip="Forward" Click="Forward_Click" />
+                <Button Style="{StaticResource GhostButton}" Content="↑" FontSize="14" ToolTip="Up one folder" Click="Up_Click" />
+            </StackPanel>
+            <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Open in Explorer ↗"
+                    ToolTip="Open this folder in a separate Explorer window" Click="OpenExternal_Click" />
+            <TextBox x:Name="PathBox" Margin="8,0" Padding="8,4" Tag="Type a path and press Enter"
+                     FontFamily="{StaticResource MonoFont}" FontSize="12" KeyDown="PathBox_KeyDown" />
+        </DockPanel>
+        <Border x:Name="HostBorder" CornerRadius="4" Background="{DynamicResource TerminalBackgroundBrush}" />
+    </DockPanel>
+</UserControl>

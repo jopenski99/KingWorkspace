@@ -1,0 +1,112 @@
+<UserControl x:Class="Workspace.Views.NowPlayingPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="Transparent">
+    <UserControl.Resources>
+        <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+        <Style x:Key="BigMediaButton" TargetType="Button" BasedOn="{StaticResource GhostButton}">
+            <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+            <Setter Property="Padding" Value="12,9" />
+            <Setter Property="Margin" Value="4,0" />
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <!-- Empty state -->
+        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="320" Margin="16"
+                    Visibility="{Binding IsIdle, Converter={StaticResource BoolToVis}}">
+            <TextBlock Text="&#xE8D6;" FontFamily="{StaticResource IconFont}" FontSize="28" HorizontalAlignment="Center"
+                       Foreground="{DynamicResource MutedBrush}" />
+            <TextBlock Text="Nothing playing" FontSize="15" HorizontalAlignment="Center" Margin="0,10,0,4" />
+            <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" TextAlignment="Center"
+                       Text="Play something in Spotify, YouTube or any app that shows in Windows' media controls." />
+        </StackPanel>
+
+        <!-- Playing: scrolls when the panel is short instead of clipping the controls -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                      Visibility="{Binding HasSession, Converter={StaticResource BoolToVis}}">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16" MaxWidth="420" MinWidth="200">
+                <Border Width="160" Height="160" CornerRadius="8" HorizontalAlignment="Center" Margin="0,0,0,14"
+                        Background="{DynamicResource SurfaceBrush}">
+                    <Grid>
+                        <TextBlock Text="&#xE8D6;" FontFamily="{StaticResource IconFont}" FontSize="40"
+                                   Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <Border CornerRadius="8" Visibility="{Binding HasArt, Converter={StaticResource BoolToVis}}">
+                            <Border.Background>
+                                <ImageBrush ImageSource="{Binding Art}" Stretch="UniformToFill" />
+                            </Border.Background>
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" TextAlignment="Center"
+                           TextWrapping="Wrap" MaxHeight="46" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding Artist}" Style="{StaticResource Muted}" FontSize="13" TextAlignment="Center"
+                           TextTrimming="CharacterEllipsis" Margin="0,3,0,0" />
+                <TextBlock Text="{Binding Album}" Style="{StaticResource Muted}" FontSize="11" TextAlignment="Center"
+                           TextTrimming="CharacterEllipsis" Margin="0,2,0,0" Opacity="0.8" />
+
+                <!-- Progress: click to seek -->
+                <Grid Margin="0,14,0,0" Visibility="{Binding HasTimeline, Converter={StaticResource BoolToVis}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{Binding PositionText}" Style="{StaticResource Muted}" FontSize="11"
+                               FontFamily="{StaticResource MonoFont}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <Grid x:Name="ProgressTrack" Grid.Column="1" Height="12" Background="Transparent"
+                          MouseLeftButtonUp="ProgressTrack_MouseLeftButtonUp">
+                        <Grid.Style>
+                            <Style TargetType="Grid">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding CanSeek}" Value="True">
+                                        <Setter Property="Cursor" Value="Hand" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Grid.Style>
+                        <Border Height="3" VerticalAlignment="Center" CornerRadius="1.5" Background="{DynamicResource LineBrush}" />
+                        <Border Height="3" VerticalAlignment="Center" CornerRadius="1.5" Background="{DynamicResource AccentBrush}"
+                                RenderTransformOrigin="0,0.5">
+                            <Border.RenderTransform>
+                                <ScaleTransform ScaleX="{Binding Progress, Mode=OneWay}" />
+                            </Border.RenderTransform>
+                        </Border>
+                    </Grid>
+                    <TextBlock Grid.Column="2" Text="{Binding DurationText}" Style="{StaticResource Muted}" FontSize="11"
+                               FontFamily="{StaticResource MonoFont}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                </Grid>
+
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,12,0,0">
+                    <Button Style="{StaticResource BigMediaButton}" Content="&#xE892;" AutomationProperties.Name="Previous track"
+                            Command="{Binding PreviousCommand}" IsEnabled="{Binding CanPrevious}" />
+                    <Button Style="{StaticResource BigMediaButton}" AutomationProperties.Name="Play or pause" FontSize="20"
+                            Command="{Binding PlayPauseCommand}" IsEnabled="{Binding CanPlayPause}">
+                        <TextBlock>
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Text" Value="&#xE768;" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsPlaying}" Value="True">
+                                            <Setter Property="Text" Value="&#xE769;" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Button>
+                    <Button Style="{StaticResource BigMediaButton}" Content="&#xE893;" AutomationProperties.Name="Next track"
+                            Command="{Binding NextCommand}" IsEnabled="{Binding CanNext}" />
+                </StackPanel>
+
+                <Button Style="{StaticResource GhostButton}" HorizontalAlignment="Center" Margin="0,10,0,0"
+                        Command="{Binding OpenSourceCommand}">
+                    <TextBlock Text="{Binding SourceName, StringFormat=Open {0}}" FontSize="11" />
+                </Button>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

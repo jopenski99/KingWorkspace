@@ -1,0 +1,68 @@
+<UserControl x:Class="Workspace.Views.NotesPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8" LastChildFill="False">
+            <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="+ project"
+                    Click="AddProject_Click" ToolTip="New project or initiative" />
+        </DockPanel>
+
+        <ListBox DockPanel.Dock="Top" Style="{StaticResource ChipList}" ItemsSource="{Binding Projects}"
+                 SelectedItem="{Binding SelectedProject}">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <TextBlock Text="{Binding Name}" ToolTip="Right-click for options">
+                        <TextBlock.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="Remove project…" Foreground="{DynamicResource DangerBrush}" Click="RemoveProject_Click" />
+                            </ContextMenu>
+                        </TextBlock.ContextMenu>
+                    </TextBlock>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+
+        <TextBox x:Name="NewProjectBox" DockPanel.Dock="Top" Margin="0,0,0,8"
+                 Text="{Binding NewProjectName, UpdateSourceTrigger=PropertyChanged}"
+                 Tag="Project name: Enter · cancel: Esc" KeyDown="NewProjectBox_KeyDown"
+                 Visibility="{Binding IsAddingProject, Converter={StaticResource BoolToVis}}" />
+
+        <TextBox x:Name="NewSessionBox" DockPanel.Dock="Top"
+                 Text="{Binding NewSessionTitle, UpdateSourceTrigger=PropertyChanged}"
+                 Tag="New session title: Enter (Ctrl+N)" KeyDown="NewSessionBox_KeyDown" />
+
+        <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <DockPanel Margin="2,0,0,4">
+                <ToggleButton DockPanel.Dock="Right" Style="{StaticResource ModeToggle}"
+                              IsChecked="{Binding IsSummaryMode}"
+                              ToolTip="Notes: bullets at the end · Summary: free text under ## Summary (Ctrl+M)" />
+                <TextBlock Text="{Binding CaptureTarget}" Style="{StaticResource Muted}" FontSize="11"
+                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+            <TextBox x:Name="CaptureBox" Text="{Binding CaptureText, UpdateSourceTrigger=PropertyChanged}"
+                     AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="160" VerticalScrollBarVisibility="Auto"
+                     Tag="Enter saves · Shift+Enter new line · [ ] action item"
+                     PreviewKeyDown="CaptureBox_PreviewKeyDown" />
+        </StackPanel>
+
+        <ListBox x:Name="SessionList" Style="{StaticResource PlainList}" Margin="0,8,0,0"
+                 ItemsSource="{Binding Sessions}" SelectedItem="{Binding SelectedSession}"
+                 MouseDoubleClick="SessionList_MouseDoubleClick" KeyDown="SessionList_KeyDown"
+                 ScrollViewer.ScrollChanged="SessionList_ScrollChanged">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <StackPanel ToolTip="Double-click or Enter to open · Del to delete" Background="Transparent">
+                        <StackPanel.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="Open" Click="OpenSession_Click" />
+                                <MenuItem Header="Delete session…" Foreground="{DynamicResource DangerBrush}" Click="DeleteSession_Click" />
+                            </ContextMenu>
+                        </StackPanel.ContextMenu>
+                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding WhenText}" Style="{StaticResource Muted}" FontSize="11" />
+                    </StackPanel>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </DockPanel>
+</UserControl>
